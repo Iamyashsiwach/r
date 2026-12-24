@@ -54,11 +54,11 @@ for (const id of wanted.length ? wanted : STARTERS) {
   const skip = !model ? "not in the catalogue (see lib/models.json)" : model.repo ? `only runs on a GPU server, from huggingface.co/${model.repo}` : !fits(model) ? `needs about ${Math.ceil(model.gb * 1.2)} GB of memory` : null;
   if (skip) { results.push({ model: id, result: `Skipped: ${skip}` }); continue; }
 
-  // 3. Download. Ollama continues where it stopped, and skips what's already here.
-  const pull = await post("/api/pull", { model: id });
-  let failed = pull.ok ? null : `HTTP ${pull.status}`, rest = "";
+  // 3. Download, unless it's already here: that way this also works offline. Ollama continues where it stopped.
+  const pull = (await post("/api/show", { model: id })).ok ? null : await post("/api/pull", { model: id });
+  let failed = !pull || pull.ok ? null : `HTTP ${pull.status}`, rest = "";
   const decoder = new TextDecoder();
-  for await (const chunk of pull.body) {
+  for await (const chunk of pull?.body ?? []) {
     const lines = (rest + decoder.decode(chunk, { stream: true })).split("\n");
     rest = lines.pop();
     for (const line of lines.filter(Boolean)) {
