@@ -17,7 +17,7 @@ function must<T>({ data, error }: { data: T; error: { message: string } | null }
 
 /** Who is calling a model: an API key, or a signed-in user. */
 export type Caller = { source: "api" | "mcp"; keyHash: string } | { source: "console" | "agent"; ownerId: string };
-export type Denied = "invalid_api_key" | "rate_limit_exceeded" | "daily_quota_exceeded";
+export type Denied = "invalid_api_key" | "rate_limit_exceeded" | "daily_quota_exceeded" | "monthly_capacity_used";
 
 export const hashKey = (key: string) => createHash("sha256").update(key).digest("hex");
 
@@ -33,6 +33,7 @@ export async function beginRequest(caller: Caller, model: string, price: { in: n
       p_price_out: price.out,
       p_per_minute: LIMITS.perMinute,
       p_daily_tokens: LIMITS.dailyTokens,
+      p_monthly_seconds: Number(process.env.MODEL_SECONDS_A_MONTH) || null,
     }),
   ) as { id: string; denied?: undefined } | { id?: undefined; denied: Denied };
 }

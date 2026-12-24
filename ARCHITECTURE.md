@@ -29,6 +29,25 @@ npm run local gpt-oss:20b qwen4      # any other model from the catalogue
 
 It uses the Ollama you have installed, or starts one in Docker. It says how many catalogue models fit in your memory, skips the ones that don't, and prints tokens a second for each one it ran.
 
+## Online for free, until people come
+
+`model-server/` packs llama.cpp and three small models for AWS Lambda, which runs only while someone is asking. Nothing is billed while it's idle.
+
+| | |
+| --- | --- |
+| Free every month | 400,000 GB-seconds, about 37 hours of answering with 3 GB of memory |
+| Always billed | storing the package, about $0.30 a month |
+| Speed, measured in the same limits on our machine | Qwen3.5 0.8B 19 tokens a second, Qwen3.5 2B 7 |
+| First answer after a quiet spell | slower, because the model has to load |
+
+1. Build `model-server/` and push it to a private ECR repository. AWS CodeBuild does it within its free minutes.
+2. Create a Lambda function from it: x86, 3,008 MB, 150 seconds, `MODEL_SERVER_KEY` set to a long random value, and a function URL with response streaming.
+3. On the app, set `MODEL_SERVER_URL` to that URL, the same `MODEL_SERVER_KEY`, and `MODEL_SECONDS_A_MONTH=100000`.
+
+The last one is the brake. It stops calls for the month before the free time runs out, and leaves a quarter of it for loading. The function's 150 seconds is also what `begin_request` counts for a call that was stopped halfway, so change both together.
+
+Move to phase 2 when people reach the brake.
+
 ## Phase 2: one rented GPU
 
 On the server, start each model under the id the catalogue uses for it:

@@ -3,16 +3,16 @@
 const SERVERS = (process.env.MODEL_SERVER_URL ?? "http://localhost:11434").split(",").map((url) => url.trim().replace(/\/$/, ""));
 const auth: Record<string, string> = process.env.MODEL_SERVER_KEY ? { authorization: `Bearer ${process.env.MODEL_SERVER_KEY}` } : {};
 
-let known: { at: number; models: Promise<Map<string, string[]>> } | undefined;
+let known: { until: number; models: Promise<Map<string, string[]>> } | undefined;
 
 /** Model id to the servers that have it. A server that doesn't answer is left out. */
 function whoHasWhat() {
-  if (known && Date.now() - known.at < 5000) return known.models;
+  if (known && Date.now() < known.until) return known.models;
   const models = (async () => {
     const map = new Map<string, string[]>();
     await Promise.all(SERVERS.map(async (server) => {
       try {
-        const res = await fetch(`${server}/v1/models`, { headers: auth, signal: AbortSignal.timeout(2000), cache: "no-store" });
+        const res = await fetch(`${server}/v1/models`, { headers: auth, signal: AbortSignal.timeout(15_000) /* a sleeping one needs a few seconds */, cache: "no-store" });
         for (const { id } of (await res.json()).data) {
           const name = id.replace(/:latest$/, "");
           map.set(name, [...(map.get(name) ?? []), server]);
@@ -21,7 +21,9 @@ function whoHasWhat() {
     }));
     return map;
   })();
-  known = { at: Date.now(), models };
+  // Asking wakes a server that sleeps when unused, and that time is billed, so not more than once a minute.
+  const entry = (known = { until: Date.now() + 60_000, models });
+  models.then((map) => { if (!map.size) entry.until = Date.now() + 5000; });
   return models;
 }
 

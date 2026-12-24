@@ -28,6 +28,7 @@ const DENIALS: Record<Denied, () => GatewayError> = {
   invalid_api_key: () => new GatewayError(401, "invalid_api_key", "That API key doesn't exist or was revoked."),
   rate_limit_exceeded: () => new GatewayError(429, "rate_limit_exceeded", `Over ${LIMITS.perMinute} requests in a minute. Wait a moment and retry.`, 10),
   daily_quota_exceeded: () => new GatewayError(429, "daily_quota_exceeded", `Today's ${LIMITS.dailyTokens.toLocaleString("en")} tokens are used. The count resets at midnight UTC.`, 3600),
+  monthly_capacity_used: () => new GatewayError(429, "monthly_capacity_used", "This month's free capacity is used up for everyone. It starts again on the 1st.", 86400),
 };
 
 export function keyHashFrom(req: Request) {

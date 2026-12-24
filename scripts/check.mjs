@@ -34,17 +34,18 @@ const tool = async (name, args = {}) => {
 
 await check("lists the models that are running, and the whole catalogue with prices", async () => {
   const { data } = await client.models.list();
-  assert(data.length >= 5 && data.every((m) => m.live));
+  assert(data.every((m) => m.live));
+  for (const id of ["qwen3.5:2b", "qwen3.5:0.8b", "nomic-embed-text"]) assert(data.some((m) => m.id === id), `${id} isn't running`); // used below
   const all = (await (await fetch(`${site}/v1/models?all=1`)).json()).data;
   assert(all.length > 300 && all.every((m) => m.usd_per_million_tokens.input > 0 && m.licence));
 });
 await check("answers in one piece", async () => {
-  const r = await client.chat.completions.create({ model: "smollm2:360m", messages: say("Say hello."), max_tokens: 20 });
+  const r = await client.chat.completions.create({ model: "qwen3.5:0.8b", messages: say("Say hello."), max_tokens: 20 });
   assert(r.choices[0].message.content && r.usage.completion_tokens > 0);
 });
 await check("streams", async () => {
   let text = "", chunks = 0;
-  for await (const c of await client.chat.completions.create({ model: "smollm2:360m", messages: say("Count to five."), max_tokens: 40, temperature: 0, stream: true })) {
+  for await (const c of await client.chat.completions.create({ model: "qwen3.5:0.8b", messages: say("Count to five."), max_tokens: 40, temperature: 0, stream: true })) {
     text += c.choices[0].delta.content ?? ""; // throws if a usage-only event leaks through
     chunks++;
   }
@@ -68,10 +69,10 @@ await check("sees an image", async () => {
   await assert.rejects(ask("qwen3.5:2b", "http://169.254.169.254/latest/meta-data"), { status: 400 });
 });
 await check("refuses a bad key, an unknown model and a bad body", async () => {
-  await assert.rejects(new OpenAI({ baseURL: `${site}/v1`, apiKey: "mdw_nope", maxRetries: 0 }).chat.completions.create({ model: "smollm2:360m", messages: say("x") }), { status: 401 });
+  await assert.rejects(new OpenAI({ baseURL: `${site}/v1`, apiKey: "mdw_nope", maxRetries: 0 }).chat.completions.create({ model: "qwen3.5:0.8b", messages: say("x") }), { status: 401 });
   await assert.rejects(client.chat.completions.create({ model: "nope", messages: say("x") }), { status: 404 });
   await assert.rejects(client.chat.completions.create({ model: "kimi-k3", messages: say("x") }), { status: 503, code: "model_not_loaded" });
-  await assert.rejects(client.chat.completions.create({ model: "smollm2:360m", messages: [] }), { status: 400 });
+  await assert.rejects(client.chat.completions.create({ model: "qwen3.5:0.8b", messages: [] }), { status: 400 });
   assert.equal((await mcp("tools/list", {}, "mdw_nope").catch(() => ({ status: 401 }))).status, 401);
 });
 await check("MCP: handshake and tool list", async () => {
@@ -79,7 +80,7 @@ await check("MCP: handshake and tool list", async () => {
   assert.equal(init.result.serverInfo.name, "modelwell");
   assert.equal((await mcp("tools/list")).result.tools.length, 5);
 });
-await check("MCP: asks a model", async () => assert((await tool("ask_model", { model: "smollm2:360m", prompt: "Say hello.", max_tokens: 20 })).answer));
+await check("MCP: asks a model", async () => assert((await tool("ask_model", { model: "qwen3.5:0.8b", prompt: "Say hello.", max_tokens: 20 })).answer));
 await check("MCP: ranks by meaning", async () => {
   const ranked = await tool("rank_passages", { query: "battery life", passages: ["Shipping takes three days.", "Runs for ten hours on one charge."] });
   assert.match(ranked[0].passage, /charge/);

@@ -1,7 +1,7 @@
 // Shared by server and browser. The full list of models is in models.ts, on the server only.
 export const NAME = "Modelwell";
 
-export const LIMITS = { perMinute: 60, dailyTokens: 200_000, maxOutputTokens: 2048, bodyBytes: 4 * 1024 * 1024 };
+export const LIMITS = { perMinute: 60, dailyTokens: 20_000, maxOutputTokens: 1024, bodyBytes: 4 * 1024 * 1024 };
 
 /** Everyone has this code already. Until the date (midnight UTC), it takes the whole bill off. */
 export const PROMO = { code: "FIRST6", until: "2027-07-01" };
