@@ -45,7 +45,7 @@ export const TOOLS: Tool[] = [
     input: z.object({}),
     run: async () => {
       const live = await liveModels();
-      return MODELS.map((m) => ({ id: m.id, name: m.name, maker: m.maker, kind: m.kind, million_parameters: m.params, tool_calling: m.tools, good_for: m.goodFor, live: live.has(m.id) }));
+      return MODELS.map((m) => ({ id: m.id, name: m.name, maker: m.maker, kind: m.kind, million_parameters: m.params, supports_tool_calling: m.tools, good_for: m.goodFor, live: live.has(m.id) }));
     },
   }),
   define({

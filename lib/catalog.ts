@@ -16,9 +16,9 @@ export type Model = {
 
 // Every model is Apache-2.0, so serving it to other people is allowed.
 export const MODELS: Model[] = [
-  { id: "qwen3.5:2b", name: "Qwen3.5 2B", maker: "Alibaba", kind: "chat", params: 1882, tools: true, thinks: true, goodFor: "Agents, tool calling and longer answers" },
+  { id: "qwen3.5:2b", name: "Qwen3.5 2B", maker: "Alibaba", kind: "chat", params: 1882, tools: true, thinks: true, goodFor: "Agents and longer answers" },
   { id: "granite4:1b", name: "Granite 4.0 1B", maker: "IBM", kind: "chat", params: 1462, tools: true, goodFor: "Structured output and business text" },
-  { id: "qwen3.5:0.8b", name: "Qwen3.5 0.8B", maker: "Alibaba", kind: "chat", params: 752, tools: true, thinks: true, goodFor: "Quick chat with tool calling" },
+  { id: "qwen3.5:0.8b", name: "Qwen3.5 0.8B", maker: "Alibaba", kind: "chat", params: 752, tools: true, thinks: true, goodFor: "Quick chat" },
   { id: "smollm2:360m", name: "SmolLM2 360M", maker: "Hugging Face", kind: "chat", params: 362, tools: false, goodFor: "Short rewrites, as fast as it gets" },
   { id: "nomic-embed-text", name: "Nomic Embed", maker: "Nomic AI", kind: "embedding", params: 137, tools: false, goodFor: "Search and matching by meaning" },
 ];

@@ -55,7 +55,7 @@ th, td { padding: 13px 18px 13px 0; border-bottom: 1px solid var(--line); white-
 td:first-child { white-space: normal; min-width: 7.5em; }
 td:last-child, th:last-child { padding-right: 0; text-align: right; }
 .num { text-align: right; }
-.scroll, .page:has(.new-key) { overflow-x: auto; }
+.scroll { overflow-x: auto; }
 
 .allowance strong { font-size: clamp(2.2rem, 5vw, 3.2rem); font-weight: 640; letter-spacing: -0.03em; margin-right: 6px; }
 .allowance meter { appearance: none; display: block; width: 100%; height: 12px; margin: 14px 0 12px; border: 0; border-radius: 6px; overflow: hidden; background: var(--line); }
@@ -80,6 +80,8 @@ td:last-child, th:last-child { padding-right: 0; text-align: right; }
 
 @media (max-width: 599px) {
   .bar .brand span { display: none; }
-  .new-key { flex-direction: column; }
+  .new-key, .confirm { flex-direction: column; }
+  .keys :is(th, td) { padding-right: 8px; min-width: 0; }
+  .keys :is(th, td):is(:nth-child(3), :nth-child(4)) { display: none; }
   .secret { flex-direction: column; align-items: stretch; padding: 14px; }
 }

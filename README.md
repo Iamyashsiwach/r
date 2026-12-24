@@ -16,7 +16,7 @@ You need Node 22 or later, Docker, and the [AWS CLI v2](https://docs.aws.amazon.
 
 ```sh
 npm install
-npm run models               # starts Ollama and downloads five models, about 5 GB the first time
+npm run models               # starts Ollama and downloads five models, about 8 GB the first time
 aws amplifygen3 local run    # starts Postgres, sign-in and the app
 ```
 

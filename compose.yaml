@@ -11,7 +11,7 @@ services:
       test: ["CMD", "ollama", "list"]
       interval: 3s
       retries: 20
-  # Downloads the models in lib/models.ts once, then exits.
+  # Downloads the models in lib/catalog.ts once, then exits.
   pull:
     image: ollama/ollama
     depends_on: { models: { condition: service_healthy } }

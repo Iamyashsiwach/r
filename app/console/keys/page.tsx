@@ -17,7 +17,7 @@ export default async function Keys() {
       <p className="muted">One key works for both the API and the MCP server. Use a separate key for each app, so you can revoke one without breaking the rest.</p>
       <NewKey site={SITE} />
       {keys.length > 0 && (
-        <table>
+        <table className="keys">
           <thead><tr><th>Name</th><th>Starts with</th><th>Created</th><th>Last used</th><th><span className="sr">Actions</span></th></tr></thead>
           <tbody>
             {keys.map((k) => (

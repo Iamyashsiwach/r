@@ -10,7 +10,7 @@ type Message = { role: "user" | "assistant"; content: string; calls?: Call[]; er
 
 const IDEAS = {
   agent: [
-    "Which model should I use for tool calling?",
+    "Ask granite4:1b to write a haiku about rain.",
     "Compare smollm2:360m and granite4:1b on writing a one-line slogan for a bike shop.",
     "Rank these by how close they are to \"battery life\": screen brightness, hours per charge, shipping time.",
     "How much of my daily allowance is left?",
@@ -44,9 +44,10 @@ export function Playground() {
   // Follow the answer, unless the reader has scrolled up.
   const last = messages.at(-1);
   useEffect(() => {
+    if (!last) return;
     const page = document.documentElement;
     if (page.scrollHeight - page.scrollTop - page.clientHeight < 220) page.scrollTop = page.scrollHeight;
-  }, [last?.content, last?.calls]);
+  }, [last]);
 
   useEffect(() => {
     const newest = log.current?.lastElementChild?.previousElementSibling;

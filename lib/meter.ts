@@ -1,8 +1,16 @@
+import { AsyncLocalStorage } from "node:async_hooks";
 import { ReadableStream as NodeReadableStream } from "node:stream/web";
 
-/** A response body from a generator. The reader leaving runs the generator's `finally`. */
-export const toBody = (chunks: AsyncIterable<Uint8Array> | Iterable<Uint8Array>) =>
-  NodeReadableStream.from(chunks) as unknown as ReadableStream<Uint8Array<ArrayBuffer>>;
+/**
+ * A response body from a generator. The reader leaving runs the generator's `finally`.
+ * Next reads bodies outside the request, where after() throws, so each step is run back inside it.
+ */
+export function toBody(chunks: AsyncIterable<Uint8Array>) {
+  const inRequest = AsyncLocalStorage.snapshot();
+  const steps = chunks[Symbol.asyncIterator]();
+  const bound = { next: () => inRequest(() => steps.next()), return: () => inRequest(async () => (await steps.return?.()) ?? { done: true as const, value: undefined }) };
+  return NodeReadableStream.from({ [Symbol.asyncIterator]: () => bound }) as unknown as ReadableStream<Uint8Array<ArrayBuffer>>;
+}
 
 export type Metered = {
   status: "ok" | "error" | "cancelled";
