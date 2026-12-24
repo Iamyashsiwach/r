@@ -75,7 +75,7 @@ MODELWELL_API_KEY=mdw_... node scripts/check.mjs    # calls the running API and 
 ## Before going live
 
 - Follow phase 2 in [ARCHITECTURE.md](ARCHITECTURE.md).
-- Turn on email verification, so one person can't collect free allowances with many accounts.
+- Send the sign-up emails through your own mail server. AWS sends at most 100 a day for you. Online, people must confirm their email address; on your own machine they don't.
 - Get a lawyer to check the licences you rely on. `scripts/catalog.mjs` sorts them by their wording and leaves out any it doesn't recognise, but it isn't legal advice. Some are only free below a yearly revenue, noted next to each rule.
 - Replace the estimates in `lib/pricing.ts` with a real quote and your own measurements.
 - Set the end date of the free period in `lib/catalog.ts`, and connect payments before it.

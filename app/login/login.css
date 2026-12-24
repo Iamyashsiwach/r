@@ -6,6 +6,7 @@
 .panel label { display: grid; gap: 6px; font-weight: 540; font-size: 0.94rem; }
 .error { color: #b3261e; font-size: 0.94rem; }
 .error:empty { display: none; }
+.notice { font-weight: 540; }
 .link { border: 0; padding: 0; background: none; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; color: var(--ink); }
 .shot { display: grid; place-items: center; overflow: hidden; font-size: clamp(6px, 1.05vw, 14px); padding-top: 12em; }
 .shot .s-models { transform: translateZ(8em); }

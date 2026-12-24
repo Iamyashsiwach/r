@@ -1,8 +1,28 @@
 {
   "name": "modelwell",
   "env": {
-    "production": {},
-    "preview": {}
+    "production": {
+      "backend": {
+        "auth": {
+          "appName": "Modelwell",
+          "emailAndPassword": {
+            "enabled": true,
+            "requireEmailVerification": true
+          }
+        }
+      }
+    },
+    "preview": {
+      "backend": {
+        "auth": {
+          "appName": "Modelwell",
+          "emailAndPassword": {
+            "enabled": true,
+            "requireEmailVerification": true
+          }
+        }
+      }
+    }
   },
   "deploy": {
     "install": "npm ci",
@@ -11,7 +31,7 @@
   },
   "backend": {
     "auth": {
-      "appName": "modelwell",
+      "appName": "Modelwell",
       "emailAndPassword": {
         "enabled": true
       }

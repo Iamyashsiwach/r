@@ -21,11 +21,13 @@ export function LoginForm({ startNew }: { startNew: boolean }) {
     setBusy(true);
     setError("");
     const { auth } = backend();
-    let result = isNew ? await auth.signUp.email({ email, password, name: email.split("@")[0] }) : await auth.signIn.email({ email, password });
-    if (isNew && !result.error && !result.data?.session) result = await auth.signIn.email({ email, password });
-    if (result.error) {
-      const { code, status } = result.error as { code?: string; status?: number };
+    const result = isNew ? await auth.signUp.email({ email, password, name: email.split("@")[0], callbackURL: window.location.origin + "/login" }) : await auth.signIn.email({ email, password });
+    // Signed up, but no session until the emailed link is opened. Signing in now would only send a second email.
+    const unverified = isNew && !result.error && !result.data?.session;
+    if (result.error || unverified) {
+      const { code, status } = (result.error ?? { code: "EMAIL_NOT_VERIFIED" }) as { code?: string; status?: number };
       setError(MESSAGES[code ?? ""] ?? (status === 0 ? "Can't reach the sign-in service. Check that the backend is running." : "Sign-in failed. Try again in a moment."));
+      if (unverified) setIsNew(false);
       setBusy(false);
       return;
     }
@@ -38,7 +40,7 @@ export function LoginForm({ startNew }: { startNew: boolean }) {
       <h1>{isNew ? "Create your account" : "Sign in"}</h1>
       <label>Email<input name="email" type="email" autoComplete="email" required /></label>
       <label>Password<input name="password" type="password" autoComplete={isNew ? "new-password" : "current-password"} minLength={isNew ? 8 : undefined} required /></label>
-      <p role="alert" className="error">{error}</p>
+      <p role="alert" className={error === MESSAGES.EMAIL_NOT_VERIFIED ? "notice" : "error"}>{error}</p>
       <button className="button" disabled={busy}>{busy ? "One moment" : isNew ? "Create account" : "Sign in"}</button>
       <p className="muted">
         {isNew ? "Already have an account?" : "New here?"}{" "}

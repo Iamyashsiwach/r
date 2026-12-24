@@ -107,6 +107,17 @@ export function Playground({ models }: { models: string[] }) {
     }
   }
 
+  if (!models.length) {
+    return (
+      <main className="playground">
+        <div className="empty">
+          <h1>No models are running yet</h1>
+          <p className="muted">Your account works, and any key you make now will keep working. The models will show up here as soon as they&apos;re online.</p>
+        </div>
+      </main>
+    );
+  }
+
   return (
     <main className="playground">
       {messages.length === 0 ? (
