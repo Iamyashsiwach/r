@@ -44,7 +44,7 @@ await check("answers in one piece", async () => {
 });
 await check("streams", async () => {
   let text = "", chunks = 0;
-  for await (const c of await client.chat.completions.create({ model: "smollm2:360m", messages: say("Count to five."), max_tokens: 40, stream: true })) {
+  for await (const c of await client.chat.completions.create({ model: "smollm2:360m", messages: say("Count to five."), max_tokens: 40, temperature: 0, stream: true })) {
     text += c.choices[0].delta.content ?? ""; // throws if a usage-only event leaks through
     chunks++;
   }

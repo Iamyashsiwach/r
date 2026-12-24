@@ -43,7 +43,7 @@ function cosine(a: number[], b: number[]) {
 export const TOOLS: Tool[] = [
   define({
     name: "list_models",
-    description: "List the open models that can be called right now, with size, abilities and price. Give a search word to look through the whole catalogue instead.",
+    description: "List the models running right now (chat, embedding and decision models), with size, abilities and price. Give a search word to look through the whole catalogue instead.",
     input: z.object({ search: z.string().optional().describe("For example: llama, coding, vision") }),
     run: async ({ search }) => {
       const live = await liveModels();
