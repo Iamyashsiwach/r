@@ -36,4 +36,6 @@ jobs:
         run: |
           npx next start &
           curl -fsS --retry 20 --retry-connrefused --retry-delay 1 -o /dev/null localhost:3000/models
-          curl -fsS localhost:3000/v1/models | tee /dev/stderr | grep -q smollm2:360m
+          running=$(curl -fsS localhost:3000/v1/models)
+          echo "$running"
+          grep -q smollm2:360m <<< "$running"
