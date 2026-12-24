@@ -10,7 +10,7 @@ section { padding: clamp(88px, 13vw, 176px) var(--gutter); }
 .hero { z-index: 2; text-align: center; padding: clamp(92px, 14vh, 150px) var(--gutter) 0; display: grid; justify-items: center; align-content: start; gap: 22px; }
 .hero h1 { font-size: clamp(2.9rem, 8.6vw, 7.4rem); font-weight: 700; font-stretch: 116%; letter-spacing: -0.045em; line-height: 0.96; }
 .hero p { max-width: 33em; font-size: clamp(1.06rem, 1.45vw, 1.28rem); color: var(--ink-2); }
-.object { align-self: end; margin-bottom: -7vh; font-size: clamp(6.5px, min(1.22vh, 1.9vw), 13px); will-change: transform; }
+.object { align-self: end; margin-bottom: -12vh; font-size: clamp(6.5px, min(1.22vh, 1.9vw), 13px); will-change: transform; }
 .layers { list-style: none; padding: 0 var(--gutter); width: 100%; align-self: center; display: grid; }
 .layers li { grid-area: 1 / 1; opacity: 0; max-width: 25rem; align-self: center; }
 .layers h2 { font-size: clamp(2.1rem, 4vw, 3.3rem); }
@@ -77,3 +77,6 @@ dd { margin: 0; font-weight: 540; }
 .specs dd { font-weight: 400; max-width: 40em; }
 @media (max-width: 599px) { .specs dl > div { grid-template-columns: minmax(0, 1fr); gap: 4px; } }
 .close { text-align: center; background: var(--surface); display: grid; justify-items: center; gap: 32px; }
+.hero .actions { justify-content: center; }
+.hero .promo { font-size: 1rem; }
+.promo code { margin-right: 6px; padding: 4px 9px; border: 1px dashed var(--ink-2); border-radius: 7px; color: var(--ink); font-weight: 600; }

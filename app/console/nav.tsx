@@ -3,7 +3,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { backend } from "@/lib/backend";
 
-const TABS = { "/console": "Playground", "/console/keys": "Keys", "/console/usage": "Usage" };
+const TABS = { "/console": "Playground", "/console/keys": "Keys", "/console/usage": "Usage", "/console/billing": "Billing" };
 
 export function Tabs() {
   const path = usePathname();

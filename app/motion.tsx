@@ -18,7 +18,7 @@ export function Motion({ children }: { children: React.ReactNode }) {
       hero.style.animation = "none"; // the CSS fallback would override what we set below
       hero.style.opacity = "1";
       animate(words, { translateY: ["0.6em", 0], opacity: [0, 1], delay: stagger(90), ease: settle });
-      animate(".hero p, .hero .actions", { translateY: [18, 0], opacity: [0, 1], delay: stagger(90, { start: 320 }), ease: settle });
+      animate(".hero > p, .hero .actions", { translateY: [18, 0], opacity: [0, 1], delay: stagger(90, { start: 320 }), ease: settle });
       animate(".lift", { translateY: ["9vh", 0], opacity: [0, 1], delay: 180, ease: spring({ bounce: 0, duration: 1300 }) });
       animate(".die", { "--on": [0, 1], delay: stagger(140, { start: 800 }), duration: 900, ease: "outQuad" });
 

@@ -1,11 +1,11 @@
 import "server-only";
 import { after } from "next/server";
 import { z } from "zod";
-import { LIMITS, MODELS, type Model } from "./catalog";
+import { LIMITS } from "./catalog";
 import { beginRequest, finishRequest, hashKey, type Caller, type Denied } from "./db";
 import { meter, toBody } from "./meter";
-
-const MODEL_SERVER = process.env.MODEL_SERVER_URL ?? "http://localhost:11434";
+import { MODELS, type Model } from "./models";
+import { callServer } from "./servers";
 
 /** An error the caller should see, in the shape OpenAI clients already understand. */
 export class GatewayError extends Error {
@@ -41,7 +41,7 @@ export async function readJson(req: Request): Promise<unknown> {
   let size = 0;
   for await (const chunk of req.body ?? []) {
     size += chunk.length;
-    if (size > LIMITS.bodyBytes) throw new GatewayError(413, "body_too_large", `Keep the request under ${LIMITS.bodyBytes / 1024} KB.`);
+    if (size > LIMITS.bodyBytes) throw new GatewayError(413, "body_too_large", `Keep the request under ${LIMITS.bodyBytes / 1024 ** 2} MB.`);
     parts.push(chunk);
   }
   try {
@@ -58,16 +58,18 @@ export function parse<T extends z.ZodType>(schema: T, value: unknown): z.infer<T
   throw new GatewayError(400, "invalid_request", `${path.join(".") || "body"}: ${message}`);
 }
 
+const PATHS = { chat: "/v1/chat/completions", embedding: "/v1/embeddings", decision: "/v1/systemone" };
+
 function findModel(id: string, kind: Model["kind"]) {
   const model = MODELS.find((m) => m.id === id);
   if (!model) throw new GatewayError(404, "model_not_found", `No model "${id}". See /v1/models.`);
-  if (model.kind !== kind) throw new GatewayError(400, "wrong_model_kind", `"${id}" is ${model.kind === "chat" ? "a chat" : "an embedding"} model.`);
+  if (model.kind !== kind) throw new GatewayError(400, "wrong_model_kind", `"${id}" is ${{ chat: "a chat", embedding: "an embedding", decision: "a decision" }[model.kind]} model. Call it at ${PATHS[model.kind]}.`);
   return model;
 }
 
 /** Admits the call, sends it to the model server, and records the outcome on every path. */
-async function callModel(caller: Caller, model: string, path: string, body: object, signal?: AbortSignal) {
-  const { id, denied } = await beginRequest(caller, model);
+async function callModel(caller: Caller, model: (typeof MODELS)[number], body: object, signal?: AbortSignal) {
+  const { id, denied } = await beginRequest(caller, model.id, model.price);
   if (denied) throw DENIALS[denied]();
 
   const started = Date.now();
@@ -76,25 +78,36 @@ async function callModel(caller: Caller, model: string, path: string, body: obje
     return error;
   };
   const deadline = AbortSignal.timeout(300_000);
-  const upstream = await fetch(`${MODEL_SERVER}${path}`, {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify(body),
-    signal: signal ? AbortSignal.any([signal, deadline]) : deadline,
-  }).catch(() => null);
+  const upstream = await callServer(model.id, PATHS[model.kind], body, signal ? AbortSignal.any([signal, deadline]) : deadline);
 
-  if (!upstream) throw await fail(new GatewayError(503, "model_server_unreachable", "The model server isn't answering. Try again shortly.", 10));
+  if (upstream === "not_loaded") throw await fail(new GatewayError(503, "model_not_loaded", `"${model.id}" isn't running yet. See /v1/models for the ones that are.`));
+  if (upstream === "unreachable") throw await fail(new GatewayError(503, "model_server_unreachable", "The model server isn't answering. Try again shortly.", 10));
   if (!upstream.ok) {
     const detail = await upstream.json().then((b) => String(b?.error?.message ?? ""), () => "");
     if (upstream.status === 400) throw await fail(new GatewayError(400, "invalid_request", detail || "The model rejected this request."));
-    if (upstream.status === 404) throw await fail(new GatewayError(503, "model_not_loaded", `"${model}" isn't on the model server yet.`));
     console.error(`model server ${upstream.status}: ${detail}`);
     throw await fail(new GatewayError(503, "model_server_busy", "The model server is busy. Try again shortly.", 10));
   }
   return { id, started, upstream };
 }
 
-const text = z.union([z.string(), z.array(z.object({ type: z.literal("text"), text: z.string() }))]);
+/** Reads an answer that comes in one piece, and records it. */
+async function whole({ id, started, upstream }: Awaited<ReturnType<typeof callModel>>, signal?: AbortSignal) {
+  const answer = await upstream.json().catch(() => null);
+  await finishRequest(id, {
+    status: answer ? "ok" : signal?.aborted ? "cancelled" : "error",
+    prompt_tokens: answer?.usage?.prompt_tokens ?? answer?.usage?.input_tokens,
+    completion_tokens: answer?.usage?.completion_tokens ?? answer?.usage?.output_tokens,
+    duration_ms: Date.now() - started,
+  });
+  if (!answer) throw new GatewayError(503, "model_server_unreachable", "The model stopped before finishing. Try again.");
+  return answer;
+}
+
+// Images travel inside the request. Fetching addresses that callers pick would let them probe our network.
+const image = z.string().regex(/^data:image\/(png|jpeg|webp|gif);base64,/, "Send the image itself, as a data: URL with a PNG, JPEG, WebP or GIF.");
+const text = z.object({ type: z.literal("text"), text: z.string() });
+const content = z.union([z.string(), z.array(z.discriminatedUnion("type", [text, z.object({ type: z.literal("image_url"), image_url: z.object({ url: image }) })]))]);
 // z.object drops fields that aren't listed, so nothing unexpected reaches the model server.
 const chatRequest = z.object({
   model: z.string(),
@@ -102,7 +115,7 @@ const chatRequest = z.object({
     .array(
       z.object({
         role: z.enum(["system", "developer", "user", "assistant", "tool"]),
-        content: text.nullish(),
+        content: content.nullish(),
         tool_calls: z.array(z.unknown()).optional(),
         tool_call_id: z.string().optional(),
         name: z.string().optional(),
@@ -129,10 +142,11 @@ const chatRequest = z.object({
 export async function chat(caller: Caller, input: unknown, signal?: AbortSignal): Promise<Response> {
   const { max_completion_tokens, ...request } = parse(chatRequest, input);
   const model = findModel(request.model, "chat");
-  const { id, started, upstream } = await callModel(
+  const parts = request.messages.flatMap((m) => (typeof m.content === "string" ? [{ type: "text" as const, text: m.content }] : (m.content ?? [])));
+  if (!model.vision && parts.some((p) => p.type === "image_url")) throw new GatewayError(400, "no_vision", `"${model.id}" can't see images. Pick a model with vision.`);
+  const call = await callModel(
     caller,
-    model.id,
-    "/v1/chat/completions",
+    model,
     {
       ...request,
       max_tokens: Math.min(max_completion_tokens ?? request.max_tokens ?? 1024, LIMITS.maxOutputTokens),
@@ -143,17 +157,9 @@ export async function chat(caller: Caller, input: unknown, signal?: AbortSignal)
     signal,
   );
 
-  if (!request.stream) {
-    const answer = await upstream.json().catch(() => null);
-    await finishRequest(id, {
-      status: answer ? "ok" : signal?.aborted ? "cancelled" : "error",
-      prompt_tokens: answer?.usage?.prompt_tokens,
-      completion_tokens: answer?.usage?.completion_tokens,
-      duration_ms: Date.now() - started,
-    });
-    if (!answer) throw new GatewayError(503, "model_server_unreachable", "The model stopped before finishing. Try again.");
-    return Response.json(answer);
-  }
+  if (!request.stream) return Response.json(await whole(call, signal));
+
+  const { id, started, upstream } = call;
 
   const logged = Promise.withResolvers<void>();
   after(() => logged.promise); // keeps a serverless host alive until the row is written
@@ -163,9 +169,9 @@ export async function chat(caller: Caller, input: unknown, signal?: AbortSignal)
       try {
         await finishRequest(id, {
           status: signal?.aborted ? "cancelled" : status,
-          // ponytail: a cancelled stream never reports usage, so estimate it (4 characters or
-          // 1 piece per token). Swap in a tokenizer if billing ever depends on this.
-          prompt_tokens: usage?.prompt_tokens ?? Math.ceil(JSON.stringify(request.messages).length / 4),
+          // ponytail: a stopped stream never reports usage, so estimate it: 1 piece or 5 characters
+          // per token, images left out. That errs in the caller's favour, since it goes on their bill.
+          prompt_tokens: usage?.prompt_tokens ?? Math.floor(parts.reduce((sum, p) => sum + (p.type === "text" ? p.text.length : 0), 0) / 5),
           completion_tokens: usage?.completion_tokens ?? pieces,
           first_token_ms: firstTokenAt && firstTokenAt - started,
           duration_ms: Date.now() - started,
@@ -187,23 +193,20 @@ const embedRequest = z.object({
   input: z.union([z.string().min(1), z.array(z.string().min(1)).min(1).max(256)]),
 });
 
-export async function embed(caller: Caller, input: unknown, signal?: AbortSignal) {
+export async function embed(caller: Caller, input: unknown, signal?: AbortSignal): Promise<{ data: { index: number; embedding: number[] }[] }> {
   const request = parse(embedRequest, input);
-  const model = findModel(request.model, "embedding");
-  const { id, started, upstream } = await callModel(caller, model.id, "/v1/embeddings", request, signal);
-  const answer = await upstream.json().catch(() => null);
-  await finishRequest(id, { status: answer ? "ok" : "error", prompt_tokens: answer?.usage?.prompt_tokens, duration_ms: Date.now() - started });
-  if (!answer) throw new GatewayError(503, "model_server_unreachable", "The model stopped before finishing. Try again.");
-  return answer as { data: { index: number; embedding: number[] }[]; usage: { prompt_tokens: number } };
+  return whole(await callModel(caller, findModel(request.model, "embedding"), request, signal), signal);
 }
 
-/** Ids of catalogue models the model server has right now. Empty when it's down. */
-export async function liveModels(): Promise<Set<string>> {
-  try {
-    const res = await fetch(`${MODEL_SERVER}/v1/models`, { signal: AbortSignal.timeout(2000), cache: "no-store" });
-    const { data } = await res.json();
-    return new Set(data.map((m: { id: string }) => m.id.replace(/:latest$/, "")));
-  } catch {
-    return new Set();
-  }
+// Decision models answer typed questions with probabilities. The format is the one Ollama and the TypeSafe SDK use.
+const decideRequest = z.object({
+  model: z.string(),
+  state: z.union([z.string().min(1), z.record(z.string(), z.unknown()), z.array(z.unknown())]),
+  questions: z.record(z.string(), z.record(z.string(), z.unknown())),
+  images: z.array(z.string()).optional(),
+});
+
+export async function decide(caller: Caller, input: unknown, signal?: AbortSignal): Promise<unknown> {
+  const request = parse(decideRequest, input);
+  return whole(await callModel(caller, findModel(request.model, "decision"), request, signal), signal);
 }

@@ -2,7 +2,7 @@ import "server-only";
 import { createHash, randomBytes } from "node:crypto";
 import { fromNodeProviderChain } from "@aws-sdk/credential-providers";
 import { createClient } from "@aws-amplifygen3/backend-client-js";
-import { LIMITS } from "./catalog";
+import { LIMITS, PROMO } from "./catalog";
 
 // Signs in as service_role, which bypasses row level security: every query below must
 // filter by owner. Locally the SDK signs with placeholder credentials.
@@ -21,13 +21,16 @@ export type Denied = "invalid_api_key" | "rate_limit_exceeded" | "daily_quota_ex
 
 export const hashKey = (key: string) => createHash("sha256").update(key).digest("hex");
 
-export async function beginRequest(caller: Caller, model: string) {
+/** `price` is stored with the call, so later price changes never touch an old bill. */
+export async function beginRequest(caller: Caller, model: string, price: { in: number; out: number }) {
   return must(
     await db().rpc("begin_request", {
       p_key_hash: "keyHash" in caller ? caller.keyHash : null,
       p_owner_id: "ownerId" in caller ? caller.ownerId : null,
       p_model: model,
       p_source: caller.source,
+      p_price_in: price.in,
+      p_price_out: price.out,
       p_per_minute: LIMITS.perMinute,
       p_daily_tokens: LIMITS.dailyTokens,
     }),
@@ -78,12 +81,18 @@ export async function usageByDay(ownerId: string, days: number): Promise<UsageDa
   return must(await db().rpc("usage_by_day", { p_owner_id: ownerId, p_days: days })) as UsageDay[];
 }
 
-export type RequestRow = Outcome & { id: string; model: string; source: string; created_at: string };
+export type BillLine = { month: string; model: string; requests: number; prompt_tokens: number; completion_tokens: number; cost: number; free: number };
+/** What each model cost, month by month, newest first. `free` is the part the promo code takes off. */
+export async function billOf(ownerId: string): Promise<BillLine[]> {
+  return must(await db().rpc("bill", { p_owner_id: ownerId, p_free_until: PROMO.until })) as BillLine[];
+}
+
+export type RequestRow = Outcome & { id: string; model: string; source: string; created_at: string; cost: number };
 export async function recentRequests(ownerId: string, limit = 25): Promise<RequestRow[]> {
   return must(
     await db()
       .from("requests")
-      .select("id, model, source, status, prompt_tokens, completion_tokens, first_token_ms, duration_ms, created_at")
+      .select("id, model, source, status, prompt_tokens, completion_tokens, first_token_ms, duration_ms, created_at, cost")
       .eq("owner_id", ownerId)
       .order("created_at", { ascending: false })
       .limit(limit),

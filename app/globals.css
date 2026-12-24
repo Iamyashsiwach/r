@@ -107,3 +107,8 @@ code, pre { font-family: var(--mono); font-size: 0.875em; }
   width: 100%; min-height: 46px; padding: 0 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); font-weight: 400;
 }
 .field:focus-visible, .panel input:focus-visible { outline: 2px solid var(--ink); outline-offset: 0; border-radius: 12px; }
+@media (max-width: 599px) {
+  .bar { gap: 10px; }
+  .bar nav { gap: 10px; font-size: 0.86rem; }
+  .bar .button { padding: 0 12px; }
+}

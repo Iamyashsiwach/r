@@ -1,4 +1,4 @@
-# The model server. Everything in the app reaches it through MODEL_SERVER_URL.
+# A model server for computers without Ollama installed. `npm run local` starts it when needed.
 services:
   models:
     image: ollama/ollama
@@ -7,15 +7,5 @@ services:
     environment:
       OLLAMA_CONTEXT_LENGTH: 8192
       OLLAMA_KEEP_ALIVE: 30m
-    healthcheck:
-      test: ["CMD", "ollama", "list"]
-      interval: 3s
-      retries: 20
-  # Downloads the models in lib/catalog.ts once, then exits.
-  pull:
-    image: ollama/ollama
-    depends_on: { models: { condition: service_healthy } }
-    environment: { OLLAMA_HOST: "models:11434" }
-    entrypoint: ["sh", "-c", "for m in qwen3.5:2b qwen3.5:0.8b granite4:1b smollm2:360m nomic-embed-text; do ollama pull $$m || exit 1; done"]
 volumes:
   models:

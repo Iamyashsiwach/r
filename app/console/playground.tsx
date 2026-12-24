@@ -2,7 +2,7 @@
 import { animate, spring } from "animejs";
 import { useEffect, useRef, useState } from "react";
 import Markdown from "react-markdown";
-import { CHAT_MODELS } from "@/lib/catalog";
+import { nameOf } from "@/lib/catalog";
 import type { AgentEvent } from "@/lib/agent";
 
 type Call = { id: string; name: string; input: unknown; ok?: boolean; output?: unknown };
@@ -32,7 +32,7 @@ async function* pieces(res: Response, separator: string) {
   }
 }
 
-export function Playground() {
+export function Playground({ models }: { models: string[] }) {
   const [target, setTarget] = useState("agent");
   const [messages, setMessages] = useState<Message[]>([]);
   const [draft, setDraft] = useState("");
@@ -111,7 +111,7 @@ export function Playground() {
     <main className="playground">
       {messages.length === 0 ? (
         <div className="empty">
-          <h1>{isAgent ? "Ask the agent" : `Talk to ${CHAT_MODELS.find((m) => m.id === target)?.name}`}</h1>
+          <h1>{isAgent ? "Ask the agent" : `Talk to ${nameOf(target)}`}</h1>
           <p className="muted">
             {isAgent
               ? "It runs on Qwen3.5 2B and can call the other models for you, with the same tools the MCP server offers."
@@ -154,7 +154,7 @@ export function Playground() {
         <div>
           <select aria-label="Who answers" value={target} disabled={busy} onChange={(e) => { setTarget(e.target.value); setMessages([]); }}>
             <option value="agent">Agent, with tools</option>
-            <optgroup label="Straight to a model">{CHAT_MODELS.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}</optgroup>
+            <optgroup label="Straight to a model">{models.map((id) => <option key={id} value={id}>{nameOf(id)}</option>)}</optgroup>
           </select>
           {messages.length > 0 && !busy && <button type="button" className="button quiet small" onClick={() => setMessages([])}>Clear</button>}
           {busy ? (
@@ -195,7 +195,7 @@ function Comparison({ results }: { results: { model: string; answer: string; sec
     <ul className="comparison">
       {results.map((r) => (
         <li key={r.model}>
-          <h3>{CHAT_MODELS.find((m) => m.id === r.model)?.name ?? r.model}</h3>
+          <h3>{nameOf(r.model)}</h3>
           <p>{r.answer}</p>
           <p className="stats muted">{r.output_tokens} tokens in {r.seconds.toFixed(1)} s</p>
         </li>

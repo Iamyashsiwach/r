@@ -7,7 +7,8 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "models": "docker compose up -d",
+    "local": "node scripts/local.mjs",
+    "catalog": "node scripts/catalog.mjs",
     "typecheck": "next typegen && tsc --noEmit",
     "test": "node --test lib/*.test.ts"
   },

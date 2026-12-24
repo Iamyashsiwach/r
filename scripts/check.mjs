@@ -32,9 +32,11 @@ const tool = async (name, args = {}) => {
   return JSON.parse(result.content[0].text);
 };
 
-await check("lists models, all live", async () => {
+await check("lists the models that are running, and the whole catalogue with prices", async () => {
   const { data } = await client.models.list();
-  assert.deepEqual(data.filter((m) => !m.live).map((m) => m.id), []);
+  assert(data.length >= 5 && data.every((m) => m.live));
+  const all = (await (await fetch(`${site}/v1/models?all=1`)).json()).data;
+  assert(all.length > 300 && all.every((m) => m.usd_per_million_tokens.input > 0 && m.licence));
 });
 await check("answers in one piece", async () => {
   const r = await client.chat.completions.create({ model: "smollm2:360m", messages: say("Say hello."), max_tokens: 20 });
@@ -58,9 +60,17 @@ await check("embeds", async () => {
   assert.equal(data.length, 2);
   assert.equal(data[0].embedding.length, 768);
 });
+await check("sees an image", async () => {
+  const red = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAIAAAAlC+aJAAAAT0lEQVR42u3PQQkAAAgEsAtx/ZMZxgi+hcEKLNO+FgEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQGBywKqxUDxqh7TUQAAAABJRU5ErkJggg==";
+  const ask = (model, url) => client.chat.completions.create({ model, max_tokens: 30, temperature: 0, messages: [{ role: "user", content: [{ type: "text", text: "What colour is this image? One word." }, { type: "image_url", image_url: { url } }] }] });
+  assert.match((await ask("qwen3.5:2b", red)).choices[0].message.content, /red/i);
+  await assert.rejects(ask("granite4:1b", red), { status: 400, code: "no_vision" });
+  await assert.rejects(ask("qwen3.5:2b", "http://169.254.169.254/latest/meta-data"), { status: 400 });
+});
 await check("refuses a bad key, an unknown model and a bad body", async () => {
   await assert.rejects(new OpenAI({ baseURL: `${site}/v1`, apiKey: "hth_nope", maxRetries: 0 }).chat.completions.create({ model: "smollm2:360m", messages: say("x") }), { status: 401 });
   await assert.rejects(client.chat.completions.create({ model: "nope", messages: say("x") }), { status: 404 });
+  await assert.rejects(client.chat.completions.create({ model: "kimi-k3", messages: say("x") }), { status: 503, code: "model_not_loaded" });
   await assert.rejects(client.chat.completions.create({ model: "smollm2:360m", messages: [] }), { status: 400 });
   assert.equal((await mcp("tools/list", {}, "hth_nope").catch(() => ({ status: 401 }))).status, 401);
 });

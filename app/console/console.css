@@ -84,4 +84,9 @@ td:last-child, th:last-child { padding-right: 0; text-align: right; }
   .keys :is(th, td) { padding-right: 8px; min-width: 0; }
   .keys :is(th, td):is(:nth-child(3), :nth-child(4)) { display: none; }
   .secret { flex-direction: column; align-items: stretch; padding: 14px; }
+  .bill :is(td, th):not(:first-child, :last-child) { display: none; } /* so that what's left to pay is in view */
 }
+
+.none { margin-top: 40px; }
+.bill tfoot :is(td, th) { border-bottom: 0; padding-top: 9px; padding-bottom: 4px; }
+.bill tfoot tr:last-child :is(td, th) { font-size: 1.15rem; font-weight: 640; color: var(--ink); padding-top: 12px; }

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { LIMITS } from "@/lib/catalog";
 import { recentRequests, usageByDay } from "@/lib/db";
+import { usd } from "@/lib/format";
 import { requireUser } from "@/lib/session";
 import { DailyBars, type Day } from "./bars";
 
@@ -45,7 +46,7 @@ export default async function Usage() {
         ) : (
           <div className="scroll" tabIndex={0} role="region" aria-label="Latest requests">
             <table>
-              <thead><tr><th>Time</th><th>Model</th><th>From</th><th>Status</th><th className="num">In</th><th className="num">Out</th><th className="num">First token</th><th className="num">Total</th></tr></thead>
+              <thead><tr><th>Time</th><th>Model</th><th>From</th><th>Status</th><th className="num">In</th><th className="num">Out</th><th className="num">First token</th><th className="num">Total</th><th className="num">List price</th></tr></thead>
               <tbody>
                 {recent.map((r) => (
                   <tr key={r.id}>
@@ -57,6 +58,7 @@ export default async function Usage() {
                     <td className="num">{n(r.completion_tokens ?? 0)}</td>
                     <td className="num">{r.first_token_ms ? `${(r.first_token_ms / 1000).toFixed(2)} s` : ""}</td>
                     <td className="num">{r.duration_ms ? `${(r.duration_ms / 1000).toFixed(2)} s` : ""}</td>
+                    <td className="num">{usd(r.cost)}</td>
                   </tr>
                 ))}
               </tbody>

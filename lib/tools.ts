@@ -1,8 +1,10 @@
 import "server-only";
 import { z } from "zod";
-import { CHAT_MODELS, LIMITS, MODELS } from "./catalog";
+import { LIMITS, nameOf } from "./catalog";
 import { usageByDay, type Caller } from "./db";
-import { chat, embed, liveModels } from "./gateway";
+import { chat, embed } from "./gateway";
+import { MODELS } from "./models";
+import { liveModels } from "./servers";
 
 /** The one list of tools. The MCP server and the console agent both serve exactly these. */
 export type Context = { caller: Caller; ownerId: string; signal?: AbortSignal };
@@ -14,7 +16,7 @@ export type Tool<S extends z.ZodObject = z.ZodObject> = {
 };
 const define = <S extends z.ZodObject>(tool: Tool<S>) => tool as unknown as Tool;
 
-const chatModel = z.enum(CHAT_MODELS.map((m) => m.id)).describe("Model id");
+const chatModel = z.string().describe("Id of a live chat model, from list_models");
 
 async function ask({ caller, signal }: Context, model: string, prompt: string, system?: string, max_tokens?: number) {
   const started = Date.now();
@@ -41,11 +43,14 @@ function cosine(a: number[], b: number[]) {
 export const TOOLS: Tool[] = [
   define({
     name: "list_models",
-    description: "List the open models that can be called, with their size, what they are good at, and whether they are live now.",
-    input: z.object({}),
-    run: async () => {
+    description: "List the open models that can be called right now, with size, abilities and price. Give a search word to look through the whole catalogue instead.",
+    input: z.object({ search: z.string().optional().describe("For example: llama, coding, vision") }),
+    run: async ({ search }) => {
       const live = await liveModels();
-      return MODELS.map((m) => ({ id: m.id, name: m.name, maker: m.maker, kind: m.kind, million_parameters: m.params, supports_tool_calling: m.tools, good_for: m.goodFor, live: live.has(m.id) }));
+      const word = search?.toLowerCase();
+      return MODELS.filter((m) => (word ? `${m.id} ${m.about}`.toLowerCase().includes(word) || (word === "vision" && m.vision) : live.has(m.id)))
+        .slice(0, 25) // enough to choose from without flooding a small model's memory
+        .map((m) => ({ id: m.id, name: nameOf(m.id), kind: m.kind, million_parameters: m.params, supports_tool_calling: m.tools ?? false, usd_per_million_tokens: m.price, about: m.about, live: live.has(m.id) }));
     },
   }),
   define({
@@ -62,7 +67,7 @@ export const TOOLS: Tool[] = [
   define({
     name: "compare_models",
     description: "Send the same prompt to two or more open models and return each answer with its speed, to help pick one.",
-    input: z.object({ prompt: z.string().min(1), models: z.array(chatModel).min(2).max(CHAT_MODELS.length) }),
+    input: z.object({ prompt: z.string().min(1), models: z.array(chatModel).min(2).max(5) }),
     run: async (input, context) => {
       const results = [];
       // One at a time: they share one machine, so running them together would skew the timings.
