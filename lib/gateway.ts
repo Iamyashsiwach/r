@@ -32,7 +32,7 @@ const DENIALS: Record<Denied, () => GatewayError> = {
 
 export function keyHashFrom(req: Request) {
   const key = req.headers.get("authorization")?.match(/^Bearer\s+(\S+)$/i)?.[1];
-  if (!key) throw new GatewayError(401, "missing_api_key", "Send your key as: Authorization: Bearer hth_...");
+  if (!key) throw new GatewayError(401, "missing_api_key", "Send your key as: Authorization: Bearer mdw_...");
   return hashKey(key);
 }
 

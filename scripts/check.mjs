@@ -1,11 +1,11 @@
 // Calls the running API and MCP server the way a customer would.
-// HEARTH_API_KEY=hth_... node scripts/check.mjs [http://localhost:3000]
+// MODELWELL_API_KEY=mdw_... node scripts/check.mjs [http://localhost:3000]
 import assert from "node:assert/strict";
 import OpenAI from "openai";
 
 const site = process.argv[2] ?? "http://localhost:3000";
-const apiKey = process.env.HEARTH_API_KEY;
-assert(apiKey, "Set HEARTH_API_KEY. Create one at /console/keys.");
+const apiKey = process.env.MODELWELL_API_KEY;
+assert(apiKey, "Set MODELWELL_API_KEY. Create one at /console/keys.");
 const client = new OpenAI({ baseURL: `${site}/v1`, apiKey, maxRetries: 0 });
 const say = (content) => [{ role: "user", content }];
 
@@ -68,15 +68,15 @@ await check("sees an image", async () => {
   await assert.rejects(ask("qwen3.5:2b", "http://169.254.169.254/latest/meta-data"), { status: 400 });
 });
 await check("refuses a bad key, an unknown model and a bad body", async () => {
-  await assert.rejects(new OpenAI({ baseURL: `${site}/v1`, apiKey: "hth_nope", maxRetries: 0 }).chat.completions.create({ model: "smollm2:360m", messages: say("x") }), { status: 401 });
+  await assert.rejects(new OpenAI({ baseURL: `${site}/v1`, apiKey: "mdw_nope", maxRetries: 0 }).chat.completions.create({ model: "smollm2:360m", messages: say("x") }), { status: 401 });
   await assert.rejects(client.chat.completions.create({ model: "nope", messages: say("x") }), { status: 404 });
   await assert.rejects(client.chat.completions.create({ model: "kimi-k3", messages: say("x") }), { status: 503, code: "model_not_loaded" });
   await assert.rejects(client.chat.completions.create({ model: "smollm2:360m", messages: [] }), { status: 400 });
-  assert.equal((await mcp("tools/list", {}, "hth_nope").catch(() => ({ status: 401 }))).status, 401);
+  assert.equal((await mcp("tools/list", {}, "mdw_nope").catch(() => ({ status: 401 }))).status, 401);
 });
 await check("MCP: handshake and tool list", async () => {
   const init = await mcp("initialize", { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "check", version: "0" } });
-  assert.equal(init.result.serverInfo.name, "hearth");
+  assert.equal(init.result.serverInfo.name, "modelwell");
   assert.equal((await mcp("tools/list")).result.tools.length, 5);
 });
 await check("MCP: asks a model", async () => assert((await tool("ask_model", { model: "smollm2:360m", prompt: "Say hello.", max_tokens: 20 })).answer));

@@ -67,7 +67,7 @@ export async function listKeys(ownerId: string): Promise<ApiKey[]> {
 
 /** Returns the key itself. This is the only time it exists outside the caller's hands. */
 export async function createKey(ownerId: string, name: string) {
-  const key = `hth_${randomBytes(32).toString("base64url")}`;
+  const key = `mdw_${randomBytes(32).toString("base64url")}`;
   must(await db().from("api_keys").insert({ owner_id: ownerId, name, prefix: key.slice(0, 10), key_hash: hashKey(key) }));
   return key;
 }

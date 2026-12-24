@@ -1,6 +1,6 @@
-# Hearth
+# Modelwell
 
-Open-source models behind one API, for people who don't have the hardware to run them. "Hearth" is a working name; change it in `lib/catalog.ts`.
+Open-source models behind one API, for people who don't have the hardware to run them.
 
 What's here, all running locally:
 
@@ -32,10 +32,10 @@ Start the app with `aws amplifygen3 local run`, not `npm run dev`: it passes the
 
 ```sh
 curl http://localhost:3000/v1/chat/completions \
-  -H "Authorization: Bearer $HEARTH_API_KEY" -H "Content-Type: application/json" \
+  -H "Authorization: Bearer $MODELWELL_API_KEY" -H "Content-Type: application/json" \
   -d '{"model": "qwen3.5:2b", "messages": [{"role": "user", "content": "Hello"}]}'
 
-claude mcp add --transport http hearth http://localhost:3000/mcp --header "Authorization: Bearer $HEARTH_API_KEY"
+claude mcp add --transport http modelwell http://localhost:3000/mcp --header "Authorization: Bearer $MODELWELL_API_KEY"
 ```
 
 Qwen models can think before answering. That's off by default; send `"reasoning_effort": "low"` or higher to turn it on.
@@ -69,7 +69,7 @@ Keys are stored as hashes. Prompts and answers are never stored, only the model,
 
 ```sh
 npm test && npm run typecheck && npm run lint
-HEARTH_API_KEY=hth_... node scripts/check.mjs    # calls the running API and MCP server
+MODELWELL_API_KEY=mdw_... node scripts/check.mjs    # calls the running API and MCP server
 ```
 
 ## Before going live

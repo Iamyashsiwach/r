@@ -1,5 +1,5 @@
 {
-  "name": "hearth",
+  "name": "modelwell",
   "env": {
     "production": {},
     "preview": {}
@@ -11,7 +11,7 @@
   },
   "backend": {
     "auth": {
-      "appName": "hearth",
+      "appName": "modelwell",
       "emailAndPassword": {
         "enabled": true
       }

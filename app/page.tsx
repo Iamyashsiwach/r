@@ -81,7 +81,7 @@ export default function Home() {
             <h2>Keep your code. Change the address.</h2>
             <p className="muted lead">The API speaks the same language as OpenAI&rsquo;s, so existing SDKs, frameworks and tools work once you swap the highlighted lines.</p>
           </div>
-          <Code tabs={apiSnippets(SITE, "hth_your_key")} />
+          <Code tabs={apiSnippets(SITE, "mdw_your_key")} />
         </section>
 
         <section id="mcp" className="dark mcp">
@@ -90,7 +90,7 @@ export default function Home() {
               <h2>Lend your agent more models.</h2>
               <p className="muted lead">{NAME} is also an MCP server. Add it to Claude Code, Cursor or any other MCP client, and your agent can hand work to open models by itself.</p>
             </div>
-            <Code tabs={mcpSnippets(SITE, "hth_your_key")} />
+            <Code tabs={mcpSnippets(SITE, "mdw_your_key")} />
           </div>
           <div className="wired">
             <svg viewBox="0 0 48 100" preserveAspectRatio="none" aria-hidden>
