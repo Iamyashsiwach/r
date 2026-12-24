@@ -1,6 +1,7 @@
 .login { min-height: 100svh; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); }
 .panel { background: var(--surface); padding: 28px var(--gutter) 48px; display: grid; grid-template-rows: auto 1fr; }
-.panel form { align-self: center; display: grid; gap: 18px; width: 100%; max-width: 360px; }
+.panel form, .closed { align-self: center; display: grid; gap: 18px; width: 100%; max-width: 360px; }
+.closed .button { justify-self: start; }
 .panel h1 { font-size: 2.2rem; margin-bottom: 8px; }
 .panel label { display: grid; gap: 6px; font-weight: 540; font-size: 0.94rem; }
 .error { color: #b3261e; font-size: 0.94rem; }

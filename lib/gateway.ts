@@ -31,6 +31,7 @@ const DENIALS: Record<Denied, () => GatewayError> = {
 };
 
 export function keyHashFrom(req: Request) {
+  if (!process.env.AMPLIFY_BACKEND_URL) throw new GatewayError(503, "not_open_yet", "The API isn't open yet.");
   const key = req.headers.get("authorization")?.match(/^Bearer\s+(\S+)$/i)?.[1];
   if (!key) throw new GatewayError(401, "missing_api_key", "Send your key as: Authorization: Bearer mdw_...");
   return hashKey(key);

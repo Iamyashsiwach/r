@@ -5,6 +5,7 @@ import { createServerAuth } from "@aws-amplifygen3/auth-js/server";
 import { GatewayError } from "./gateway";
 
 export async function currentUser() {
+  if (!process.env.AMPLIFY_BACKEND_URL) return null;
   const auth = createServerAuth({
     baseUrl: `${process.env.AMPLIFY_BACKEND_URL}/auth`,
     publishableKey: process.env.AMPLIFY_BACKEND_PUBLISHABLE_KEY!,
